@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { type CigaretteConfig, getCigaretteConfig } from "./cigarette-types";
 import { useInteractionStore } from "./store";
 import type { FaceAnalysis, InteractionSnapshot, Point3, SmokeEmission } from "./types";
 
@@ -135,6 +136,7 @@ export class SmokeRenderer {
   private cropX = 0;
   private cropY = 0;
   private baseSmokeAccumulator = 0;
+  private cigConfig: CigaretteConfig = getCigaretteConfig("classic");
   private quality: Quality = "HIGH";
   private lowFpsDuration = 0;
   private recoveryDuration = 0;
@@ -214,69 +216,151 @@ export class SmokeRenderer {
     this.resize(window.innerWidth, window.innerHeight, this.videoWidth, this.videoHeight);
   }
 
+  setCigaretteType(id: string) {
+    this.cigConfig = getCigaretteConfig(id);
+    while (this.cigarette.children.length > 0) {
+      const child = this.cigarette.children[0];
+      this.cigarette.remove(child);
+      if (child instanceof THREE.Mesh) {
+        child.geometry.dispose();
+        if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+        else child.material.dispose();
+      }
+    }
+    this.createCigarette();
+    this.cigarette.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        material.side = THREE.DoubleSide;
+        material.needsUpdate = true;
+      }
+    });
+  }
+
   private createCigarette() {
+    const cfg = this.cigConfig;
+    const t = cfg.thickness;
+
     const outline = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.055, 0.135),
+      new THREE.PlaneGeometry(1.055, 0.135 * t),
       new THREE.MeshBasicMaterial({ color: 0x151515, transparent: true, opacity: 0.68 }),
     );
     outline.position.z = -0.02;
     this.cigarette.add(outline);
 
     const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.02, 0.11),
+      new THREE.PlaneGeometry(1.02, 0.11 * t),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38 }),
     );
-    shadow.position.set(0.012, 0.028, -0.03);
+    shadow.position.set(0.012, 0.028 * t, -0.03);
     this.cigarette.add(shadow);
 
     const ash = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.075, 0.095),
-      new THREE.MeshBasicMaterial({ color: 0x77736b }),
+      new THREE.PlaneGeometry(0.075, 0.095 * t),
+      new THREE.MeshBasicMaterial({ color: cfg.ashColor }),
     );
     ash.position.x = -0.4625;
     this.cigarette.add(ash);
 
+    // Ash detail — cracked texture lines
+    for (let i = 0; i < 3; i++) {
+      const crack = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.065, 0.004),
+        new THREE.MeshBasicMaterial({ color: 0x555550, transparent: true, opacity: 0.5 }),
+      );
+      crack.position.set(-0.4625, -0.025 * t + i * 0.025 * t, 0.005);
+      this.cigarette.add(crack);
+    }
+
+    const paperLen = cfg.filterLength > 0 ? 0.67 : 0.925;
+    const paperX = cfg.filterLength > 0 ? -0.09 : 0.0375;
     const paper = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.67, 0.095),
-      new THREE.MeshBasicMaterial({ color: 0xfffcf2 }),
+      new THREE.PlaneGeometry(paperLen, 0.095 * t),
+      new THREE.MeshBasicMaterial({ color: cfg.paperColor }),
     );
-    paper.position.x = -0.09;
+    paper.position.x = paperX;
     this.cigarette.add(paper);
 
     const paperShade = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.67, 0.025),
-      new THREE.MeshBasicMaterial({ color: 0xb9b5ad, transparent: true, opacity: 0.55 }),
+      new THREE.PlaneGeometry(paperLen, 0.025 * t),
+      new THREE.MeshBasicMaterial({ color: cfg.paperShadeColor, transparent: true, opacity: 0.55 }),
     );
-    paperShade.position.set(-0.09, 0.035, 0.006);
+    paperShade.position.set(paperX, 0.035 * t, 0.006);
     this.cigarette.add(paperShade);
 
-    const filter = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.255, 0.1),
-      new THREE.MeshBasicMaterial({ color: 0xb9783d }),
-    );
-    filter.position.x = 0.3725;
-    this.cigarette.add(filter);
+    // Paper grain lines for realism
+    for (let i = 0; i < 5; i++) {
+      const grain = new THREE.Mesh(
+        new THREE.PlaneGeometry(paperLen * 0.9, 0.002),
+        new THREE.MeshBasicMaterial({ color: cfg.paperShadeColor, transparent: true, opacity: 0.18 }),
+      );
+      grain.position.set(paperX, (-0.03 + i * 0.015) * t, 0.003);
+      this.cigarette.add(grain);
+    }
 
-    const filterBand = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.018, 0.102),
-      new THREE.MeshBasicMaterial({ color: 0xc59a64 }),
-    );
-    filterBand.position.set(0.252, 0, 0.008);
-    this.cigarette.add(filterBand);
+    if (cfg.filterLength > 0) {
+      const filter = new THREE.Mesh(
+        new THREE.PlaneGeometry(cfg.filterLength, 0.1 * t),
+        new THREE.MeshBasicMaterial({ color: cfg.filterColor }),
+      );
+      filter.position.x = 0.5 - cfg.filterLength / 2;
+      this.cigarette.add(filter);
+
+      // Cork pattern dots on filter
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < Math.floor(cfg.filterLength / 0.03); col++) {
+          const dot = new THREE.Mesh(
+            new THREE.CircleGeometry(0.004, 6),
+            new THREE.MeshBasicMaterial({ color: cfg.filterBandColor, transparent: true, opacity: 0.35 }),
+          );
+          dot.position.set(
+            0.5 - cfg.filterLength + 0.015 + col * 0.03,
+            (-0.02 + row * 0.02) * t,
+            0.004,
+          );
+          this.cigarette.add(dot);
+        }
+      }
+
+      const filterBand = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.018, 0.102 * t),
+        new THREE.MeshBasicMaterial({ color: cfg.filterBandColor }),
+      );
+      filterBand.position.set(0.5 - cfg.filterLength + 0.007, 0, 0.008);
+      this.cigarette.add(filterBand);
+
+      // Second band for double-ring look
+      const filterBand2 = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.008, 0.102 * t),
+        new THREE.MeshBasicMaterial({ color: cfg.filterBandColor, transparent: true, opacity: 0.5 }),
+      );
+      filterBand2.position.set(0.5 - cfg.filterLength + 0.03, 0, 0.008);
+      this.cigarette.add(filterBand2);
+    }
 
     this.ember = new THREE.Mesh(
-      new THREE.CircleGeometry(0.057, 18),
-      new THREE.MeshBasicMaterial({ color: 0xf24a1d }),
+      new THREE.CircleGeometry(0.057 * t, 18),
+      new THREE.MeshBasicMaterial({ color: cfg.emberColor }),
     );
     this.ember.position.set(-0.502, 0, 0.025);
     this.cigarette.add(this.ember);
 
     this.glow = new THREE.Mesh(
       new THREE.CircleGeometry(0.11, 24),
-      new THREE.MeshBasicMaterial({ color: 0xff4a16, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: cfg.glowColor, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
     this.glow.position.set(-0.505, 0, 0.015);
     this.cigarette.add(this.glow);
+
+    // Outer glow halo
+    const halo = new THREE.Mesh(
+      new THREE.CircleGeometry(0.17, 24),
+      new THREE.MeshBasicMaterial({ color: cfg.glowColor, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    halo.position.set(-0.505, 0, 0.01);
+    this.cigarette.add(halo);
+
     this.cigarette.position.z = 0.08;
     this.cigarette.renderOrder = 0;
   }

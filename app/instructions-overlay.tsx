@@ -9,13 +9,18 @@ const steps = [
   { icon: "😮‍💨", title: "Exhale", desc: "Open your mouth to blow smoke, or wait 3s for nose smoke" },
 ];
 
-export function InstructionsOverlay() {
+export function InstructionsOverlay({ onDismiss }: { onDismiss?: () => void }) {
   const [dismissed, setDismissed] = useState(false);
 
   if (dismissed) return null;
 
+  const dismiss = () => {
+    setDismissed(true);
+    onDismiss?.();
+  };
+
   return (
-    <div className="instructions-overlay" onClick={() => setDismissed(true)}>
+    <div className="instructions-overlay" onClick={dismiss}>
       <div className="instructions-card" onClick={(e) => e.stopPropagation()}>
         <div className="instructions-header">
           <h1>🚬 Virtual Cigarette</h1>
@@ -37,8 +42,8 @@ export function InstructionsOverlay() {
 
         <div className="instructions-footer">
           <p className="privacy-note">📷 Camera stays on your device — nothing is uploaded</p>
-          <button className="start-button" onClick={() => setDismissed(true)}>
-            Start Smoking
+          <button className="start-button" onClick={dismiss}>
+            Next — Choose Your Smoke
           </button>
           <p className="debug-hint">Press <kbd>D</kbd> for debug overlay</p>
         </div>

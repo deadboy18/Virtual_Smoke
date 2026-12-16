@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CigaretteSelect } from "./cigarette-select";
 import { DebugOverlay, drawTrackingDebug } from "./debug-overlay";
 import { InstructionsOverlay } from "./instructions-overlay";
 import { FaceAnalyzer, HandAnalyzer } from "./lib/analyzers";
@@ -14,7 +15,9 @@ export function SmokingExperience() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const renderCanvasRef = useRef<HTMLCanvasElement>(null);
   const debugCanvasRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<SmokeRenderer | null>(null);
   const [cameraState, setCameraState] = useState<"loading" | "ready" | "denied">("loading");
+  const [showSelect, setShowSelect] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -92,6 +95,7 @@ export function SmokingExperience() {
       // Start WebGL immediately. The cigarette remains visible while camera
       // permission and MediaPipe models initialize, or even if tracking fails.
       visual = new SmokeRenderer(renderCanvas);
+      rendererRef.current = visual;
       const rendererInfo = visual.getDiagnostics();
       renderCanvas.dataset.webglVersion = rendererInfo.webglVersion;
       renderCanvas.dataset.gpuRenderer = rendererInfo.renderer;
@@ -263,7 +267,12 @@ export function SmokingExperience() {
         </p>
         <DebugOverlay />
       </main>
-      <InstructionsOverlay />
+      <InstructionsOverlay onDismiss={() => setShowSelect(true)} />
+      {showSelect && (
+        <CigaretteSelect
+          onSelect={(id) => rendererRef.current?.setCigaretteType(id)}
+        />
+      )}
     </>
   );
 }
