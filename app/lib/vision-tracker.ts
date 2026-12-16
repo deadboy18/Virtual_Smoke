@@ -7,9 +7,10 @@ import {
 } from "@mediapipe/tasks-vision";
 import type { Point3, TrackingFrame } from "./types";
 
-const WASM_PATH = "/mediapipe/wasm";
-const FACE_MODEL = "/mediapipe/models/face_landmarker.task";
-const HAND_MODEL = "/mediapipe/models/hand_landmarker.task";
+const BASE = import.meta.env.BASE_URL ?? "/";
+const WASM_PATH = `${BASE}mediapipe/wasm`;
+const FACE_MODEL = `${BASE}mediapipe/models/face_landmarker.task`;
+const HAND_MODEL = `${BASE}mediapipe/models/hand_landmarker.task`;
 
 export interface VisionDiagnostics {
   delegate: "GPU" | "CPU";
