@@ -253,15 +253,17 @@ export function SmokingExperience() {
   }, []);
 
   return (
-    <main className="experience" data-camera={cameraState}>
-      <video ref={videoRef} className="camera" aria-label="Mirrored webcam view" autoPlay muted playsInline />
-      <canvas ref={renderCanvasRef} className="render-canvas" aria-hidden="true" />
-      <canvas ref={debugCanvasRef} className="debug-canvas" aria-hidden="true" />
-      <p className="sr-only" aria-live="polite">
-        {cameraState === "ready" ? "Virtual cigarette interaction is active." : cameraState === "denied" ? "Camera access is required." : "Preparing camera."}
-      </p>
-      <DebugOverlay />
+    <>
+      <main className="experience" data-camera={cameraState}>
+        <video ref={videoRef} className="camera" aria-label="Mirrored webcam view" autoPlay muted playsInline />
+        <canvas ref={renderCanvasRef} className="render-canvas" aria-hidden="true" />
+        <canvas ref={debugCanvasRef} className="debug-canvas" aria-hidden="true" />
+        <p className="sr-only" aria-live="polite">
+          {cameraState === "ready" ? "Virtual cigarette interaction is active." : cameraState === "denied" ? "Camera access is required." : "Preparing camera."}
+        </p>
+        <DebugOverlay />
+      </main>
       <InstructionsOverlay />
-    </main>
+    </>
   );
 }
