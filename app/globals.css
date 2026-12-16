@@ -102,6 +102,154 @@ body { background: #050505; }
 .debug-panel .debug-gpu-name { max-width: 154px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .debug-panel p { margin: 11px 0 0; color: rgb(255 255 255 / 35%); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
 
+/* Instructions Overlay */
+.instructions-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 85%);
+  backdrop-filter: blur(12px);
+  animation: fadeIn 400ms ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } }
+
+.instructions-card {
+  width: min(420px, 90vw);
+  padding: 32px 28px 24px;
+  background: rgb(18 18 20 / 95%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 20px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 60%);
+  text-align: center;
+  color: #e8e8e8;
+  animation: slideUp 500ms ease;
+}
+
+@keyframes slideUp { from { opacity: 0; transform: translateY(24px); } }
+
+.instructions-header h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.instructions-subtitle {
+  margin: 0 0 24px;
+  font-size: 13px;
+  color: rgb(255 255 255 / 50%);
+}
+
+.instructions-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.instruction-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgb(255 255 255 / 5%);
+  border-radius: 12px;
+  border: 1px solid rgb(255 255 255 / 6%);
+  transition: background 200ms;
+}
+
+.instruction-step:hover { background: rgb(255 255 255 / 8%); }
+
+.step-number {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(232 90 27 / 25%);
+  color: #ff7b2e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.step-icon {
+  flex-shrink: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.step-text strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f0f0f0;
+}
+
+.step-text span {
+  font-size: 12px;
+  color: rgb(255 255 255 / 55%);
+  line-height: 1.35;
+}
+
+.instructions-footer { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+.privacy-note {
+  margin: 0;
+  font-size: 11px;
+  color: rgb(255 255 255 / 35%);
+  letter-spacing: 0.02em;
+}
+
+.start-button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #e85a1b, #ff7b2e);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 150ms, box-shadow 150ms;
+}
+
+.start-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgb(232 90 27 / 40%);
+}
+
+.start-button:active { transform: translateY(0); }
+
+.debug-hint {
+  margin: 0;
+  font-size: 11px;
+  color: rgb(255 255 255 / 28%);
+}
+
+.debug-hint kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 8%);
+  font-family: Consolas, monospace;
+  font-size: 11px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .camera { transition: none; }
+  .instructions-overlay, .instructions-card { animation: none; }
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DebugOverlay, drawTrackingDebug } from "./debug-overlay";
+import { InstructionsOverlay } from "./instructions-overlay";
 import { FaceAnalyzer, HandAnalyzer } from "./lib/analyzers";
 import { InteractionEngine } from "./lib/interaction-engine";
 import { SmokeRenderer } from "./lib/smoke-renderer";
@@ -260,6 +261,7 @@ export function SmokingExperience() {
         {cameraState === "ready" ? "Virtual cigarette interaction is active." : cameraState === "denied" ? "Camera access is required." : "Preparing camera."}
       </p>
       <DebugOverlay />
+      <InstructionsOverlay />
     </main>
   );
 }
